@@ -2,13 +2,15 @@ import html
 import tomllib
 from pathlib import Path
 
+import md
+
 
 def load_config(path):
     with open(path, "rb") as f:
         return tomllib.load(f)
 
 
-def build_page(cfg):
+def build_page(cfg, readme=""):
     title = html.escape(cfg.get("title", "project"))
     desc = html.escape(cfg.get("description", ""))
     return f"""<!doctype html>
@@ -20,6 +22,9 @@ def build_page(cfg):
 <body>
 <h1>{title}</h1>
 <p>{desc}</p>
+<article>
+{md.render(readme)}
+</article>
 </body>
 </html>
 """
@@ -27,9 +32,10 @@ def build_page(cfg):
 
 def main():
     cfg = load_config("demo.toml")
+    readme = Path("README.md").read_text(encoding="utf-8")
     out = Path("site")
     out.mkdir(exist_ok=True)
-    (out / "index.html").write_text(build_page(cfg), encoding="utf-8")
+    (out / "index.html").write_text(build_page(cfg, readme), encoding="utf-8")
     print("готово:", out / "index.html")
 
 
