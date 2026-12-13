@@ -11,13 +11,28 @@ def inline(text):
 def render(text):
     out = []
     para = []
+    lines = text.splitlines()
+    i = 0
 
     def flush():
         if para:
             out.append("<p>" + inline(" ".join(para)) + "</p>")
             para.clear()
 
-    for line in text.splitlines():
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("```"):
+            flush()
+            lang = line[3:].strip()
+            code = []
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                code.append(lines[i])
+                i += 1
+            cls = f' class="lang-{html.escape(lang)}"' if lang else ""
+            out.append(f"<pre><code{cls}>" + html.escape("\n".join(code)) + "</code></pre>")
+            i += 1
+            continue
         m = re.match(r"(#{1,6})\s+(.*)", line)
         if m:
             flush()
@@ -27,5 +42,6 @@ def render(text):
             flush()
         else:
             para.append(line.strip())
+        i += 1
     flush()
     return "\n".join(out)
