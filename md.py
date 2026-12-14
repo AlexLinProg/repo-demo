@@ -3,6 +3,8 @@ import re
 
 # маленький рендер markdown, только то что обычно бывает в README
 
+LIST_ITEM = re.compile(r"\s{0,3}([-*+]|\d+\.)\s+(.*)")
+
 
 def inline(text):
     return html.escape(text)
@@ -32,6 +34,23 @@ def render(text):
             cls = f' class="lang-{html.escape(lang)}"' if lang else ""
             out.append(f"<pre><code{cls}>" + html.escape("\n".join(code)) + "</code></pre>")
             i += 1
+            continue
+        item = LIST_ITEM.match(line)
+        if item:
+            flush()
+            ordered = item.group(1)[0].isdigit()
+            items = []
+            while i < len(lines):
+                item = LIST_ITEM.match(lines[i])
+                if item:
+                    items.append(item.group(2))
+                elif lines[i].startswith("  ") and items:
+                    items[-1] += " " + lines[i].strip()
+                else:
+                    break
+                i += 1
+            tag = "ol" if ordered else "ul"
+            out.append(f"<{tag}>" + "".join(f"<li>{inline(t)}</li>" for t in items) + f"</{tag}>")
             continue
         m = re.match(r"(#{1,6})\s+(.*)", line)
         if m:
