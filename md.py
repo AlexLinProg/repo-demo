@@ -24,6 +24,11 @@ def inline(text):
     text = re.sub(r"`([^`]+)`", keep_code, text)
     text = html.escape(text, quote=False)
     text = re.sub(
+        r"!\[([^\]]*)\]\(([^)\s]+)\)",
+        lambda m: f'<img src="{safe_url(m.group(2)).replace(chr(34), "&quot;")}" alt="{m.group(1).replace(chr(34), "&quot;")}" loading="lazy">',
+        text,
+    )
+    text = re.sub(
         r"\[([^\]]+)\]\(([^)\s]+)\)",
         lambda m: f'<a href="{safe_url(m.group(2)).replace('"', "&quot;")}">{m.group(1)}</a>',
         text,
