@@ -6,8 +6,31 @@ import re
 LIST_ITEM = re.compile(r"\s{0,3}([-*+]|\d+\.)\s+(.*)")
 
 
+def safe_url(url):
+    # javascript: и прочее в ссылках не пускаем
+    if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", url) and not url.startswith(("http:", "https:", "mailto:")):
+        return "#"
+    return url
+
+
 def inline(text):
-    return html.escape(text)
+    # сначала прячем `код`, чтобы внутри него ничего не размечалось
+    codes = []
+
+    def keep_code(m):
+        codes.append(m.group(1))
+        return f"\x00{len(codes) - 1}\x00"
+
+    text = re.sub(r"`([^`]+)`", keep_code, text)
+    text = html.escape(text, quote=False)
+    text = re.sub(
+        r"\[([^\]]+)\]\(([^)\s]+)\)",
+        lambda m: f'<a href="{safe_url(m.group(2)).replace('"', "&quot;")}">{m.group(1)}</a>',
+        text,
+    )
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", text)
+    return re.sub(r"\x00(\d+)\x00", lambda m: "<code>" + html.escape(codes[int(m.group(1))]) + "</code>", text)
 
 
 def render(text):
