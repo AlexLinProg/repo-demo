@@ -1,4 +1,5 @@
 import html
+import shutil
 import tomllib
 from pathlib import Path
 
@@ -20,6 +21,25 @@ def commands_block(cmds):
 </section>"""
 
 
+def screenshots_block(shots):
+    if not shots:
+        return ""
+    items = []
+    for shot in shots:
+        src = html.escape(shot["file"])
+        alt = html.escape(shot.get("alt", ""))
+        cap = f"<figcaption>{alt}</figcaption>" if alt else ""
+        items.append(f'<figure><a href="{src}"><img src="{src}" alt="{alt}" loading="lazy"></a>{cap}</figure>')
+    return '<section>\n<h2>Скриншоты</h2>\n<div class="shots">\n' + "\n".join(items) + "\n</div>\n</section>"
+
+
+def copy_screenshots(shots, root, out):
+    for shot in shots:
+        dst = out / shot["file"]
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(root / shot["file"], dst)
+
+
 def build_page(cfg, readme=""):
     title = html.escape(cfg.get("title", "project"))
     desc = html.escape(cfg.get("description", ""))
@@ -33,6 +53,7 @@ def build_page(cfg, readme=""):
 <h1>{title}</h1>
 <p>{desc}</p>
 {commands_block(cfg.get("commands", []))}
+{screenshots_block(cfg.get("screenshots", []))}
 <article>
 {md.render(readme)}
 </article>
@@ -46,6 +67,7 @@ def main():
     readme = Path("README.md").read_text(encoding="utf-8")
     out = Path("site")
     out.mkdir(exist_ok=True)
+    copy_screenshots(cfg.get("screenshots", []), Path("."), out)
     (out / "index.html").write_text(build_page(cfg, readme), encoding="utf-8")
     print("готово:", out / "index.html")
 
