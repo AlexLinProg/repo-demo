@@ -10,6 +10,16 @@ def load_config(path):
         return tomllib.load(f)
 
 
+def commands_block(cmds):
+    if not cmds:
+        return ""
+    code = html.escape("\n".join(cmds))
+    return f"""<section>
+<h2>Как запустить</h2>
+<pre><code>{code}</code></pre>
+</section>"""
+
+
 def build_page(cfg, readme=""):
     title = html.escape(cfg.get("title", "project"))
     desc = html.escape(cfg.get("description", ""))
@@ -22,6 +32,7 @@ def build_page(cfg, readme=""):
 <body>
 <h1>{title}</h1>
 <p>{desc}</p>
+{commands_block(cfg.get("commands", []))}
 <article>
 {md.render(readme)}
 </article>
