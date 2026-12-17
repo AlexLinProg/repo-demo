@@ -20,6 +20,9 @@ pre { background: var(--code); padding: 1rem; border-radius: 8px; overflow-x: au
 code { font: .9em/1.5 ui-monospace, monospace; }
 :not(pre) > code { background: var(--code); padding: .1em .3em; border-radius: 4px; }
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.cmd { position: relative; }
+.copy { position: absolute; top: .5rem; right: .5rem; font: inherit; font-size: .8rem; padding: .2rem .6rem;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
 figure { margin: 0; }
 figcaption { color: var(--muted); font-size: .9rem; }
 img { max-width: 100%; height: auto; border-radius: 6px; display: block; }
@@ -37,8 +40,16 @@ def commands_block(cmds):
     code = html.escape("\n".join(cmds))
     return f"""<section>
 <h2>Как запустить</h2>
-<pre><code>{code}</code></pre>
-</section>"""
+<div class="cmd"><pre><code>{code}</code></pre><button type="button" class="copy">скопировать</button></div>
+</section>
+<script>
+document.querySelectorAll(".copy").forEach(btn => btn.addEventListener("click", () => {{
+  navigator.clipboard.writeText(btn.previousElementSibling.innerText).then(() => {{
+    btn.textContent = "скопировано";
+    setTimeout(() => btn.textContent = "скопировать", 1500);
+  }});
+}}));
+</script>"""
 
 
 def screenshots_block(shots):
