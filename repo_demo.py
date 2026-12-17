@@ -5,6 +5,26 @@ from pathlib import Path
 
 import md
 
+STYLE = """
+:root { color-scheme: light dark; --bg: #f6f7f9; --fg: #1d2129; --muted: #5b6270; --line: #dde1e7; --code: #eceff3; --accent: #6b4fd8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #15171c; --fg: #e6e8ec; --muted: #9aa1ad; --line: #2a2e36; --code: #1f2229; --accent: #a28bff; }
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, sans-serif; }
+main { max-width: 52rem; margin: 0 auto; padding: clamp(1rem, 5vw, 3.5rem); }
+header h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; margin: 0; }
+.lead { font-size: 1.2rem; color: var(--muted); margin-top: .5rem; }
+section, article { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: .5rem; }
+a { color: var(--accent); }
+pre { background: var(--code); padding: 1rem; border-radius: 8px; overflow-x: auto; }
+code { font: .9em/1.5 ui-monospace, monospace; }
+:not(pre) > code { background: var(--code); padding: .1em .3em; border-radius: 4px; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+figure { margin: 0; }
+figcaption { color: var(--muted); font-size: .9rem; }
+img { max-width: 100%; height: auto; border-radius: 6px; display: block; }
+"""
+
 
 def load_config(path):
     with open(path, "rb") as f:
@@ -47,16 +67,23 @@ def build_page(cfg, readme=""):
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{desc}">
 <title>{title}</title>
+<style>{STYLE}</style>
 </head>
 <body>
+<main>
+<header>
 <h1>{title}</h1>
-<p>{desc}</p>
+<p class="lead">{desc}</p>
+</header>
 {commands_block(cfg.get("commands", []))}
 {screenshots_block(cfg.get("screenshots", []))}
 <article>
 {md.render(readme)}
 </article>
+</main>
 </body>
 </html>
 """
