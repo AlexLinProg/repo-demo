@@ -1,3 +1,4 @@
+import argparse
 import html
 import shutil
 import tomllib
@@ -100,14 +101,24 @@ def build_page(cfg, readme=""):
 """
 
 
-def main():
-    cfg = load_config("demo.toml")
-    readme = Path("README.md").read_text(encoding="utf-8")
-    out = Path("site")
-    out.mkdir(exist_ok=True)
-    copy_screenshots(cfg.get("screenshots", []), Path("."), out)
+def build(config_path, out):
+    # все пути в конфиге считаем от папки, где он лежит
+    root = config_path.parent
+    cfg = load_config(config_path)
+    readme = (root / cfg.get("readme", "README.md")).read_text(encoding="utf-8")
+    out.mkdir(parents=True, exist_ok=True)
+    copy_screenshots(cfg.get("screenshots", []), root, out)
     (out / "index.html").write_text(build_page(cfg, readme), encoding="utf-8")
-    print("готово:", out / "index.html")
+    return out / "index.html"
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Собирает страничку проекта из README и demo.toml")
+    parser.add_argument("--config", default="demo.toml", help="путь к demo.toml")
+    parser.add_argument("--out", default="site", help="куда положить готовую страницу")
+    args = parser.parse_args()
+    page = build(Path(args.config), Path(args.out))
+    print("готово:", page)
 
 
 if __name__ == "__main__":
