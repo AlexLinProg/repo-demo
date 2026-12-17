@@ -1,6 +1,7 @@
 import argparse
 import html
 import shutil
+import sys
 import tomllib
 from pathlib import Path
 
@@ -30,9 +31,22 @@ img { max-width: 100%; height: auto; border-radius: 6px; display: block; }
 """
 
 
+class BuildError(Exception):
+    pass
+
+
 def load_config(path):
-    with open(path, "rb") as f:
-        return tomllib.load(f)
+    try:
+        with open(path, "rb") as f:
+            cfg = tomllib.load(f)
+    except FileNotFoundError:
+        raise BuildError(f"нет конфига {path}, положи demo.toml рядом с README")
+    except tomllib.TOMLDecodeError as e:
+        raise BuildError(f"{path}: кривой toml ({e})")
+    for shot in cfg.get("screenshots", []):
+        if "file" not in shot:
+            raise BuildError(f"{path}: у скриншота нет file")
+    return cfg
 
 
 def commands_block(cmds):
@@ -67,9 +81,12 @@ def screenshots_block(shots):
 
 def copy_screenshots(shots, root, out):
     for shot in shots:
+        src = root / shot["file"]
+        if not src.is_file():
+            raise BuildError(f"скриншот не найден: {src}")
         dst = out / shot["file"]
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(root / shot["file"], dst)
+        shutil.copy2(src, dst)
 
 
 def build_page(cfg, readme=""):
@@ -105,7 +122,10 @@ def build(config_path, out):
     # все пути в конфиге считаем от папки, где он лежит
     root = config_path.parent
     cfg = load_config(config_path)
-    readme = (root / cfg.get("readme", "README.md")).read_text(encoding="utf-8")
+    readme_path = root / cfg.get("readme", "README.md")
+    if not readme_path.is_file():
+        raise BuildError(f"нет README: {readme_path}")
+    readme = readme_path.read_text(encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
     copy_screenshots(cfg.get("screenshots", []), root, out)
     (out / "index.html").write_text(build_page(cfg, readme), encoding="utf-8")
@@ -117,7 +137,10 @@ def main():
     parser.add_argument("--config", default="demo.toml", help="путь к demo.toml")
     parser.add_argument("--out", default="site", help="куда положить готовую страницу")
     args = parser.parse_args()
-    page = build(Path(args.config), Path(args.out))
+    try:
+        page = build(Path(args.config), Path(args.out))
+    except BuildError as e:
+        sys.exit(f"ошибка: {e}")
     print("готово:", page)
 
 
