@@ -23,6 +23,7 @@ pre { background: var(--code); padding: 1rem; border-radius: 8px; overflow-x: au
 code { font: .9em/1.5 ui-monospace, monospace; }
 :not(pre) > code { background: var(--code); padding: .1em .3em; border-radius: 4px; }
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.repo { display: inline-block; padding: .35rem .9rem; border: 1px solid var(--accent); border-radius: 6px; text-decoration: none; }
 .cmd { position: relative; }
 .copy { position: absolute; top: .5rem; right: .5rem; font: inherit; font-size: .8rem; padding: .2rem .6rem;
   border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
@@ -105,6 +106,12 @@ def readme_images(readme):
         yield path
 
 
+def repo_link(url):
+    if not url.startswith(("https://", "http://")):
+        return ""
+    return f'<p><a class="repo" href="{html.escape(url)}">код на GitHub</a></p>'
+
+
 def build_page(cfg, readme=""):
     title = html.escape(cfg.get("title", "project"))
     desc = html.escape(cfg.get("description", ""))
@@ -122,6 +129,7 @@ def build_page(cfg, readme=""):
 <header>
 <h1>{title}</h1>
 <p class="lead">{desc}</p>
+{repo_link(cfg.get("repo", ""))}
 </header>
 {commands_block(cfg.get("commands", []))}
 {screenshots_block(cfg.get("screenshots", []))}

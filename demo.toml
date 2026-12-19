@@ -1,5 +1,6 @@
 title = "repo-demo"
 description = "Страничка проекта из README, скриншотов и команд"
+repo = "https://github.com/AlexLinProg/repo-demo"
 commands = [
   "git clone https://github.com/AlexLinProg/repo-demo.git",
   "cd repo-demo",
