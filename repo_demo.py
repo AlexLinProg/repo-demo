@@ -1,5 +1,6 @@
 import argparse
 import html
+import re
 import shutil
 import sys
 import tomllib
@@ -79,14 +80,29 @@ def screenshots_block(shots):
     return '<section>\n<h2>Скриншоты</h2>\n<div class="shots">\n' + "\n".join(items) + "\n</div>\n</section>"
 
 
+def copy_file(rel, root, out):
+    # копируем только то, что внутри папки проекта, ../ наружу не пускаем
+    src = (root / rel).resolve()
+    if not src.is_relative_to(root.resolve()):
+        raise BuildError(f"путь выходит за папку проекта: {rel}")
+    if not src.is_file():
+        raise BuildError(f"файл не найден: {root / rel}")
+    dst = out / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+
 def copy_screenshots(shots, root, out):
     for shot in shots:
-        src = root / shot["file"]
-        if not src.is_file():
-            raise BuildError(f"скриншот не найден: {src}")
-        dst = out / shot["file"]
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        copy_file(shot["file"], root, out)
+
+
+def readme_images(readme):
+    # картинки из README с относительными путями, ссылки на сайты не трогаем
+    for path in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", readme):
+        if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", path) or path.startswith(("/", "#")):
+            continue
+        yield path
 
 
 def build_page(cfg, readme=""):
@@ -128,6 +144,11 @@ def build(config_path, out):
     readme = readme_path.read_text(encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
     copy_screenshots(cfg.get("screenshots", []), root, out)
+    for img in readme_images(readme):
+        try:
+            copy_file(img, root, out)
+        except BuildError as e:
+            print("пропустил картинку из README:", e)
     (out / "index.html").write_text(build_page(cfg, readme), encoding="utf-8")
     return out / "index.html"
 
